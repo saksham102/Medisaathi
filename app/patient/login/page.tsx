@@ -2,14 +2,33 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+async function getErrorMessage(response: Response, fallback: string) {
+  const body: unknown = await response.json();
+
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "error" in body &&
+    typeof body.error === "string"
+  ) {
+    return body.error;
+  }
+
+  return fallback;
+}
 
 export default function PatientLoginPage() {
+  const router = useRouter();
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
-  const [step, setStep] = useState<"phone" | "otp" | "success">("phone");
+  const [step, setStep] = useState<"phone" | "otp">("phone");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const localTesting = process.env.NODE_ENV === "development";
 
-  function continueToOtp(event: React.FormEvent<HTMLFormElement>) {
+  async function continueToOtp(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -18,19 +37,58 @@ export default function PatientLoginPage() {
       return;
     }
 
-    setStep("otp");
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/auth/otp/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          await getErrorMessage(response, "Could not start verification."),
+        );
+      }
+
+      setOtp("");
+      setStep("otp");
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Could not start verification.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
-  function verifyOtp(event: React.FormEvent<HTMLFormElement>) {
+  async function verifyOtp(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
-    if (otp !== "123456") {
-      setError("Code sahi nahi hai. Local test ke liye 123456 enter karein.");
-      return;
-    }
+    setIsSubmitting(true);
 
-    setStep("success");
+    try {
+      const response = await fetch("/api/auth/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: otp }),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          await getErrorMessage(response, "Could not verify the code."),
+        );
+      }
+
+      router.replace("/");
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Could not verify the code.",
+      );
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -71,18 +129,25 @@ export default function PatientLoginPage() {
                 />
               </div>
 
-              <p className="rounded-lg bg-soft p-3 text-sm text-primary">
-                SMS delivery is not connected yet. Continue to test the local
-                verification flow.
-              </p>
+              {localTesting ? (
+                <p className="rounded-lg bg-soft p-3 text-sm text-primary">
+                  Development-only local sign-in. No SMS is sent and the
+                  entered mobile number is not verified.
+                </p>
+              ) : (
+                <p className="rounded-lg bg-soft p-3 text-sm text-primary">
+                  Patient authentication is not configured in this environment.
+                </p>
+              )}
 
               {error && <p role="alert" className="text-sm text-primary">{error}</p>}
 
               <button
                 type="submit"
+                disabled={!localTesting || isSubmitting}
                 className="w-full rounded-xl bg-primary px-4 py-3 font-semibold text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                Continue
+                {isSubmitting ? "Please wait..." : "Continue"}
               </button>
             </form>
           </>
@@ -92,7 +157,7 @@ export default function PatientLoginPage() {
           <>
             <h1 className="mt-8 text-2xl font-bold">Verify your number</h1>
             <p className="mt-2 text-sm text-muted">
-              +91 {phone} ke liye local verification code enter karein.
+              Local verification code enter karein.
             </p>
 
             <form onSubmit={verifyOtp} className="mt-6 space-y-4">
@@ -114,18 +179,21 @@ export default function PatientLoginPage() {
                 required
               />
 
-              <p className="rounded-lg bg-soft p-3 text-sm text-primary">
-                Local test code: <strong>123456</strong>. No SMS is sent, and
-                this code does not secure an account or medical records.
-              </p>
+              {localTesting && (
+                <p className="rounded-lg bg-soft p-3 text-sm text-primary">
+                  Local test code: <strong>123456</strong>. This only creates
+                  a local session and does not verify identity.
+                </p>
+              )}
 
               {error && <p role="alert" className="text-sm text-primary">{error}</p>}
 
               <button
                 type="submit"
+                disabled={!localTesting || isSubmitting}
                 className="w-full rounded-xl bg-primary px-4 py-3 font-semibold text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                Verify code
+                {isSubmitting ? "Please wait..." : "Verify code"}
               </button>
 
               <button
@@ -135,6 +203,7 @@ export default function PatientLoginPage() {
                   setOtp("");
                   setStep("phone");
                 }}
+                disabled={isSubmitting}
                 className="w-full py-2 text-sm font-medium text-primary hover:underline"
               >
                 Change mobile number
@@ -143,25 +212,9 @@ export default function PatientLoginPage() {
           </>
         )}
 
-        {step === "success" && (
-          <>
-            <h1 className="mt-8 text-2xl font-bold">Verification flow complete</h1>
-            <p className="mt-2 text-sm text-muted">
-              Account authentication and patient data access are not connected
-              yet. This step does not sign you into a real account.
-            </p>
-            <Link
-              href="/"
-              className="mt-6 block rounded-xl bg-primary px-4 py-3 text-center font-semibold text-white hover:bg-primary-hover"
-            >
-              Open patient dashboard
-            </Link>
-          </>
-        )}
-
         <p className="mt-8 border-t border-border pt-4 text-xs leading-5 text-muted">
-          Account security and SMS verification are not connected. Do not use
-          this flow to access real patient information.
+          This local flow does not verify a real account or protect medical
+          records. Do not enter real patient information.
         </p>
       </section>
     </main>

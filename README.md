@@ -20,6 +20,18 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Local patient sign-in
+
+The patient sign-in flow is available only while running the development server. It uses a fixed local code (`123456`), sends no SMS, and does not verify a real person's identity. Do not enter real patient data or use this as production authentication.
+
+Create a local signing secret in `.env.local`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+Copy the generated value into `.env.local` as `AUTH_SECRET=<generated-value>`, then restart the development server. `.env.local` is ignored by Git; never commit or share the secret.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
