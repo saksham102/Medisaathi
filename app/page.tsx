@@ -1,4 +1,12 @@
+import { Suspense } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import Link from "next/link";
+
+import {
+  hasValidLocalPatientSession,
+  SESSION_COOKIE,
+} from "@/lib/local-auth";
 
 const readings = [
   { label: "Blood Pressure", value: "120/80", unit: "mmHg", status: "Normal" },
@@ -18,6 +26,27 @@ const reports = [
 
 export default function Home() {
   return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-background px-5 py-8 text-foreground">
+          Checking patient access...
+        </main>
+      }
+    >
+      <AuthenticatedHome />
+    </Suspense>
+  );
+}
+
+async function AuthenticatedHome() {
+  const cookieStore = await cookies();
+  const session = cookieStore.get(SESSION_COOKIE)?.value;
+
+  if (!(await hasValidLocalPatientSession(session))) {
+    redirect("/patient/login");
+  }
+
+  return (
     <main className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
@@ -35,6 +64,14 @@ export default function Home() {
           >
             My profile
           </Link>
+          <form action="/api/auth/logout" method="post">
+            <button
+              type="submit"
+              className="rounded-full border border-border px-4 py-2 text-sm font-medium text-muted hover:border-primary hover:text-primary"
+            >
+              Sign out
+            </button>
+          </form>
         </div>
       </header>
 

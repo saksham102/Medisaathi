@@ -17,6 +17,14 @@ export default function PatientProfilePage() {
         <Link href="/" className="font-bold text-primary">
           ← MediSaathi dashboard
         </Link>
+        <form action="/api/auth/logout" method="post" className="mt-4">
+          <button
+            type="submit"
+            className="rounded-full border border-border px-4 py-2 text-sm font-medium text-muted hover:border-primary hover:text-primary"
+          >
+            Sign out
+          </button>
+        </form>
 
         <section className="mt-6 rounded-3xl border border-border bg-white p-6 shadow-sm sm:p-8">
           <p className="text-sm font-medium text-primary">PATIENT PROFILE</p>
