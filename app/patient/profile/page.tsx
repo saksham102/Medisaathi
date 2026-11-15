@@ -1,28 +1,33 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 
 export default function PatientProfilePage() {
-  const [saved, setSaved] = useState(false);
+  const [saveAttempted, setSaveAttempted] = useState(false);
 
   function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaved(true);
+    setSaveAttempted(true);
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900">
+    <main className="min-h-screen bg-background px-4 py-10 text-foreground">
       <div className="mx-auto max-w-3xl">
-        <a href="#" className="font-bold text-teal-700">
+        <Link href="/" className="font-bold text-primary">
           ← MediSaathi dashboard
-        </a>
+        </Link>
 
-        <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <p className="text-sm font-medium text-teal-700">PATIENT PROFILE</p>
+        <section className="mt-6 rounded-3xl border border-border bg-white p-6 shadow-sm sm:p-8">
+          <p className="text-sm font-medium text-primary">PATIENT PROFILE</p>
           <h1 className="mt-2 text-2xl font-bold">My details</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Apni basic details update karein. Yeh abhi demo form hai; data save
-            nahi hota.
+          <p className="mt-2 text-sm text-muted">
+            Apni basic details yahan enter karein.
+          </p>
+
+          <p className="mt-4 rounded-xl bg-soft p-4 text-sm text-primary">
+            Profile storage abhi connected nahi hai. Is form mein enter ki gayi
+            details save nahi hongi.
           </p>
 
           <form onSubmit={handleSave} className="mt-8 grid gap-5 sm:grid-cols-2">
@@ -31,8 +36,8 @@ export default function PatientProfilePage() {
               <input
                 name="fullName"
                 type="text"
-                placeholder="Demo Patient"
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-teal-600"
+                placeholder="Your full name"
+                className="mt-2 w-full rounded-xl border border-border px-4 py-3 font-normal outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
                 required
               />
             </label>
@@ -42,7 +47,7 @@ export default function PatientProfilePage() {
               <input
                 name="dateOfBirth"
                 type="date"
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-teal-600"
+                className="mt-2 w-full rounded-xl border border-border px-4 py-3 font-normal outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
               />
             </label>
 
@@ -51,7 +56,7 @@ export default function PatientProfilePage() {
               <select
                 name="gender"
                 defaultValue=""
-                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-normal outline-none focus:border-teal-600"
+                className="mt-2 w-full rounded-xl border border-border bg-white px-4 py-3 font-normal outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="" disabled>Select</option>
                 <option value="female">Female</option>
@@ -66,7 +71,7 @@ export default function PatientProfilePage() {
               <select
                 name="bloodGroup"
                 defaultValue=""
-                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-normal outline-none focus:border-teal-600"
+                className="mt-2 w-full rounded-xl border border-border bg-white px-4 py-3 font-normal outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="" disabled>Select if known</option>
                 <option>A+</option>
@@ -87,8 +92,8 @@ export default function PatientProfilePage() {
                 name="phone"
                 type="tel"
                 inputMode="numeric"
-                placeholder="Demo number"
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-teal-600"
+                placeholder="10-digit mobile number"
+                className="mt-2 w-full rounded-xl border border-border px-4 py-3 font-normal outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
               />
             </label>
 
@@ -98,8 +103,8 @@ export default function PatientProfilePage() {
                 name="emergencyContact"
                 type="tel"
                 inputMode="numeric"
-                placeholder="Demo contact number"
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-teal-600"
+                placeholder="Emergency contact number"
+                className="mt-2 w-full rounded-xl border border-border px-4 py-3 font-normal outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
               />
             </label>
 
@@ -108,30 +113,28 @@ export default function PatientProfilePage() {
               <textarea
                 name="allergies"
                 rows={3}
-                placeholder="Add demo information only"
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-teal-600"
+                placeholder="List any known allergies"
+                className="mt-2 w-full rounded-xl border border-border px-4 py-3 font-normal outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
               />
             </label>
 
             <div className="sm:col-span-2">
               <button
                 type="submit"
-                className="rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800"
+                className="rounded-xl bg-primary px-5 py-3 font-semibold text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                Save demo profile
+                Save profile
               </button>
-              {saved && (
-                <p role="status" className="mt-3 text-sm text-emerald-700">
-                  Form submit hua. Demo mein details permanently save nahi hoti.
+              {saveAttempted && (
+                <p role="status" className="mt-3 rounded-lg bg-soft p-3 text-sm text-primary">
+                  Aapki details save nahi hui hain. Profile storage abhi
+                  connected nahi hai.
                 </p>
               )}
             </div>
           </form>
         </section>
 
-        <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-          Prototype only: real personal ya medical information enter na karein.
-        </p>
       </div>
     </main>
   );
