@@ -1,6 +1,7 @@
 import "server-only";
 
 import { errors, SignJWT, jwtVerify } from "jose";
+import { isDoctorConsentActive } from "@/lib/doctor-consent-store";
 
 export const SESSION_COOKIE = "medisaathi_session";
 export const OTP_CHALLENGE_COOKIE = "medisaathi_otp_challenge";
@@ -84,9 +85,73 @@ export async function createLocalSessionToken() {
     .sign(getSigningKey());
 }
 
-export async function hasValidLocalPatientSession(token: string | undefined) {
+export async function createLocalDoctorSessionToken(
+  doctorId: string,
+  patientId: string,
+  consentId: string,
+  expiresAt: number,
+) {
+  const expiresInSeconds = Math.floor(expiresAt / 1000);
+  return new SignJWT({
+    localOnly: true,
+    role: "doctor",
+    doctorId,
+    patientConsentGranted: true,
+  })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(patientId)
+    .setJti(consentId)
+    .setIssuedAt()
+    .setExpirationTime(expiresInSeconds)
+    .sign(getSigningKey());
+}
+
+export async function getLocalDoctorAccess(token: string | undefined) {
   if (!token || !isLocalAuthEnabled()) {
-    return false;
+    return null;
+  }
+
+  const key = getSigningKey();
+  try {
+    const { payload } = await jwtVerify(token, key, {
+      algorithms: ["HS256"],
+    });
+
+    if (
+      payload.role !== "doctor" ||
+      payload.localOnly !== true ||
+      payload.patientConsentGranted !== true ||
+      typeof payload.doctorId !== "string" ||
+      typeof payload.sub !== "string" ||
+      typeof payload.jti !== "string" ||
+      typeof payload.exp !== "number"
+    ) {
+      return null;
+    }
+
+    if (
+      !(await isDoctorConsentActive(payload.jti, payload.doctorId, payload.sub))
+    ) {
+      return null;
+    }
+
+    return {
+      doctorId: payload.doctorId,
+      patientId: payload.sub,
+      expiresAt: payload.exp * 1000,
+    };
+  } catch (error) {
+    if (error instanceof errors.JOSEError) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+export async function getLocalPatientId(token: string | undefined) {
+  if (!token || !isLocalAuthEnabled()) {
+    return null;
   }
 
   const key = getSigningKey();
@@ -96,16 +161,24 @@ export async function hasValidLocalPatientSession(token: string | undefined) {
       algorithms: ["HS256"],
     });
 
-    return (
-      payload.sub === "local-patient" &&
-      payload.role === "patient" &&
-      payload.localOnly === true
-    );
+    if (
+      payload.sub !== "local-patient" ||
+      payload.role !== "patient" ||
+      payload.localOnly !== true
+    ) {
+      return null;
+    }
+
+    return payload.sub;
   } catch (error) {
     if (error instanceof errors.JOSEError) {
-      return false;
+      return null;
     }
 
     throw error;
   }
+}
+
+export async function hasValidLocalPatientSession(token: string | undefined) {
+  return (await getLocalPatientId(token)) !== null;
 }
